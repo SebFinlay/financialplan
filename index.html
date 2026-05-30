@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financial Plan 2026</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f9fafb;
+      color: #111827;
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    .header {
+      background: #1E40AF;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-left h1 {
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .header-left p {
+      color: #BFDBFE;
+      font-size: 11px;
+      margin-top: 3px;
+    }
+    .header-right {
+      text-align: right;
+    }
+    .header-right .label {
+      color: #BFDBFE;
+      font-size: 11px;
+    }
+    .header-right .value {
+      color: white;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .content {
+      padding: 20px 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid #E5E7EB;
+      border-left: 4px solid var(--accent);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card .card-title { font-size: 11px; color: #6B7280; margin-bottom: 4px; font-weight: 500; }
+    .card .card-value { font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+    .card .card-sub   { font-size: 10px; color: #9CA3AF; margin-top: 4px; }
+
+    /* Chart container */
+    .chart-card {
+      background: white;
+      border-radius: 10px;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      padding: 18px 20px 14px;
+      margin-bottom: 16px;
+    }
+    .chart-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .chart-controls .ctrl-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+    }
+    .toggle-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 20px;
+      border: 1.5px solid var(--col);
+      background: transparent;
+      color: var(--col);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .toggle-btn.active {
+      background: var(--col);
+      color: white;
+    }
+    .toggle-btn .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 320px;
+    }
+
+    /* Milestones */
+    .milestones {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .milestone {
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #E5E7EB;
+      border-left: 3px solid var(--mc);
+      padding: 10px 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .milestone .ms-date { font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 2px; }
+    .milestone .ms-desc { font-size: 11px; color: #6B7280; }
+
+    /* Monthly splits table */
+    .splits-card {
+      background: white;
+      border-radius: 10px;
+      border: 1px solid #E5E7EB;
+      padding: 16px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .splits-card h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 12px;
+    }
+    .splits-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .split-phase {
+      background: #F9FAFB;
+      border-radius: 8px;
+      padding: 10px 12px;
+      border: 1px solid #F3F4F6;
+    }
+    .split-phase .phase-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #E5E7EB;
+    }
+    .split-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #6B7280;
+      padding: 2px 0;
+    }
+    .split-row .split-name { color: #374151; }
+    .split-row .split-val  { font-weight: 600; color: #111827; }
+    .split-row.total {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid #E5E7EB;
+      font-weight: 700;
+    }
+    .split-row.total .split-name,
+    .split-row.total .split-val { color: #1E40AF; }
+
+    /* Tooltip override */
+    .chartjs-tooltip {
+      background: white !important;
+      border: 1px solid #E5E7EB !important;
+      border-radius: 8px !important;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
+    }
+
+    @media (max-width: 700px) {
+      .cards       { grid-template-columns: repeat(2, 1fr); }
+      .milestones  { grid-template-columns: repeat(2, 1fr); }
+      .splits-grid { grid-template-columns: 1fr; }
+      .header      { flex-direction: column; gap: 8px; text-align: center; }
+      .header-right { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Financial Plan · May 2026 – Dec 2026</h1>
+    <p>Growth: EF 4% AER · LISA 4% AER · S&S ISA 10% · Pension contributions only · Living costs £760/mo</p>
+  </div>
+  <div class="header-right">
+    <div class="label">Total net worth · Dec 2026</div>
+    <div class="value">£17,938</div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- Cards -->
+  <div class="cards">
+    <div class="card" style="--accent:#2563EB">
+      <div class="card-title">Emergency Fund</div>
+      <div class="card-value">£3,474</div>
+      <div class="card-sub">Dec 2026 · 4% AER cash ISA</div>
+    </div>
+    <div class="card" style="--accent:#D97706">
+      <div class="card-title">S&S ISA</div>
+      <div class="card-value">£5,686</div>
+      <div class="card-sub">Dec 2026 · 10% growth</div>
+    </div>
+    <div class="card" style="--accent:#7C3AED">
+      <div class="card-title">LISA</div>
+      <div class="card-value">£2,858</div>
+      <div class="card-sub">Dec 2026 · incl. 25% gov bonus</div>
+    </div>
+    <div class="card" style="--accent:#059669">
+      <div class="card-title">Pension</div>
+      <div class="card-value">£5,920</div>
+      <div class="card-sub">Dec 2026 · contributions only</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-card">
+    <div class="chart-controls">
+      <span class="ctrl-label">Show:</span>
+      <button class="toggle-btn active" style="--col:#2563EB" data-series="0" onclick="toggle(this)">
+        <span class="dot"></span> Emergency Fund
+      </button>
+      <button class="toggle-btn active" style="--col:#D97706" data-series="1" onclick="toggle(this)">
+        <span class="dot"></span> S&S ISA
+      </button>
+      <button class="toggle-btn active" style="--col:#7C3AED" data-series="2" onclick="toggle(this)">
+        <span class="dot"></span> LISA
+      </button>
+      <button class="toggle-btn active" style="--col:#059669" data-series="3" onclick="toggle(this)">
+        <span class="dot"></span> Pension
+      </button>
+      <button class="toggle-btn" style="--col:#DC2626" data-series="4" onclick="toggle(this)">
+        <span class="dot"></span> Christmas Pot
+      </button>
+      <button class="toggle-btn active" style="--col:#9CA3AF" data-series="5" onclick="toggle(this)">
+        <span class="dot"></span> Total
+      </button>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Milestones -->
+  <div class="milestones">
+    <div class="milestone" style="--mc:#2563EB">
+      <div class="ms-date">Jun 2026</div>
+      <div class="ms-desc">EF hits £3k · ISA & LISA begin · Holiday pot closes</div>
+    </div>
+    <div class="milestone" style="--mc:#D97706">
+      <div class="ms-date">Jul 2026</div>
+      <div class="ms-desc">Q2 bonus £320 → ISA · HP contributions stop</div>
+    </div>
+    <div class="milestone" style="--mc:#059669">
+      <div class="ms-date">Aug 2026</div>
+      <div class="ms-desc">£30k pay rise · ISA jumps to £800/mo</div>
+    </div>
+    <div class="milestone" style="--mc:#DC2626">
+      <div class="ms-date">Oct – Nov 2026</div>
+      <div class="ms-desc">Christmas pot £200/mo · Q3 bonus Oct · EF top-up → ISA</div>
+    </div>
+  </div>
+
+  <!-- Monthly splits -->
+  <div class="splits-card">
+    <h3>Monthly Allocation by Phase</h3>
+    <div class="splits-grid">
+      <div class="split-phase">
+        <div class="phase-title">Jun 2026 · £1,867 take-home</div>
+        <div class="split-row"><span class="split-name">EF sprint (to £3k)</span><span class="split-val">£352</span></div>
+        <div class="split-row"><span class="split-name">LISA</span><span class="split-val">£333</span></div>
+        <div class="split-row"><span class="split-name">S&S ISA</span><span class="split-val">£182</span></div>
+        <div class="split-row"><span class="split-name">Holiday pot</span><span class="split-val">£200</span></div>
+        <div class="split-row"><span class="split-name">Living costs</span><span class="split-val">£600</span></div>
+        <div class="split-row"><span class="split-name">Petrol</span><span class="split-val">£60</span></div>
+        <div class="split-row"><span class="split-name">Rent</span><span class="split-val">£100</span></div>
+        <div class="split-row total"><span class="split-name">Total</span><span class="split-val">£1,827</span></div>
+      </div>
+      <div class="split-phase">
+        <div class="phase-title">Aug – Sep 2026 · £1,993 take-home</div>
+        <div class="split-row"><span class="split-name">EF top-up</span><span class="split-val">£100</span></div>
+        <div class="split-row"><span class="split-name">LISA</span><span class="split-val">£333</span></div>
+        <div class="split-row"><span class="split-name">S&S ISA</span><span class="split-val">£800</span></div>
+        <div class="split-row"><span class="split-name">Living costs</span><span class="split-val">£600</span></div>
+        <div class="split-row"><span class="split-name">Petrol</span><span class="split-val">£60</span></div>
+        <div class="split-row"><span class="split-name">Rent</span><span class="split-val">£100</span></div>
+        <div class="split-row total"><span class="split-name">Total</span><span class="split-val">£1,993 ✓</span></div>
+      </div>
+      <div class="split-phase">
+        <div class="phase-title">Oct – Nov 2026 · £1,993 take-home</div>
+        <div class="split-row"><span class="split-name">EF top-up → ISA</span><span class="split-val">£0</span></div>
+        <div class="split-row"><span class="split-name">LISA</span><span class="split-val">£333</span></div>
+        <div class="split-row"><span class="split-name">S&S ISA</span><span class="split-val">£900</span></div>
+        <div class="split-row"><span class="split-name">Christmas pot</span><span class="split-val">£200</span></div>
+        <div class="split-row"><span class="split-name">Living costs</span><span class="split-val">£600</span></div>
+        <div class="split-row"><span class="split-name">Petrol</span><span class="split-val">£60</span></div>
+        <div class="split-row"><span class="split-name">Rent</span><span class="split-val">£100</span></div>
+        <div class="split-row total"><span class="split-name">Total</span><span class="split-val">£1,993 ✓</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const labels = ['May 26','Jun 26','Jul 26','Aug 26','Sep 26','Oct 26','Nov 26','Dec 26'];
+const ef   = [2648, 3009, 3119, 3229, 3340, 3351, 3362, 3474];
+const isa  = [0, 182, 938, 1745, 2560, 3801, 4733, 5686];
+const lisa = [0, 333, 750, 1169, 1589, 2011, 2434, 2858];
+const pen  = [4170, 4420, 4670, 4920, 5170, 5420, 5670, 5920];
+const xmas = [0, 0, 0, 0, 0, 200, 400, 0];
+const total = ef.map((v,i) => v + isa[i] + lisa[i] + pen[i] + xmas[i]);
+
+const bonusMonths = new Set([2, 5]);
+
+const phasePlugin = {
+  id: 'phases',
+  beforeDraw(chart) {
+    const {ctx, chartArea: {left, right, top, bottom}, scales: {x}} = chart;
+    const phases = [
+      {from:0, to:1, color:'rgba(239,246,255,0.8)'},
+      {from:1, to:3, color:'rgba(255,251,235,0.8)'},
+      {from:3, to:8, color:'rgba(240,253,244,0.8)'},
+    ];
+    phases.forEach(({from, to, color}) => {
+      const x0 = x.getPixelForValue(from - 0.5);
+      const x1 = x.getPixelForValue(to - 0.5);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.fillRect(x0, top, x1 - x0, bottom - top);
+      ctx.restore();
+    });
+  }
+};
+
+const bonusPlugin = {
+  id: 'bonuses',
+  afterDatasetsDraw(chart) {
+    const {ctx, scales: {x, y}} = chart;
+    bonusMonths.forEach(i => {
+      const px = x.getPixelForValue(i);
+      const py = y.getPixelForValue(isa[i]);
+      ctx.save();
+      ctx.fillStyle = '#D97706';
+      ctx.font = 'bold 10px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      const label = '+£bonus';
+      const w = ctx.measureText(label).width + 10;
+      const h = 18;
+      const rx = px - w/2, ry = py - h - 10;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, w, h, 4);
+      ctx.fill();
+      ctx.fillStyle = 'white';
+      ctx.fillText(label, px, ry + 12);
+      ctx.restore();
+    });
+  }
+};
+
+const milestonePlugin = {
+  id: 'milestones',
+  afterDatasetsDraw(chart) {
+    const {ctx, chartArea: {top, bottom}, scales: {x}} = chart;
+    const ms = [
+      {idx:1, label:'EF £3k · ISA begins', color:'#2563EB'},
+      {idx:3, label:'£30k rise',           color:'#D97706'},
+    ];
+    ms.forEach(({idx, label, color}) => {
+      const px = x.getPixelForValue(idx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(px, top);
+      ctx.lineTo(px, bottom);
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+};
+
+const fmt = v => '£' + v.toLocaleString('en-GB');
+
+const datasets = [
+  { label:'Emergency Fund', data:ef,    borderColor:'#2563EB', idx:0 },
+  { label:'S&S ISA',        data:isa,   borderColor:'#D97706', idx:1 },
+  { label:'LISA',           data:lisa,  borderColor:'#7C3AED', borderDash:[6,3], idx:2 },
+  { label:'Pension',        data:pen,   borderColor:'#059669', borderDash:[3,3], idx:3 },
+  { label:'Christmas Pot',  data:xmas,  borderColor:'#DC2626', borderDash:[2,2], idx:4 },
+  { label:'Total',          data:total, borderColor:'#9CA3AF', borderDash:[4,4], idx:5 },
+].map(d => ({
+  ...d,
+  backgroundColor: d.borderColor + '12',
+  borderWidth: d.label === 'Total' ? 1.5 : 2.5,
+  pointBackgroundColor: '#fff',
+  pointBorderColor: d.borderColor,
+  pointBorderWidth: 2,
+  pointRadius: 4,
+  pointHoverRadius: 6,
+  tension: 0.3,
+  fill: false,
+  hidden: d.label === 'Christmas Pot',
+}));
+
+const chart = new Chart(document.getElementById('chart'), {
+  type: 'line',
+  data: { labels, datasets },
+  plugins: [phasePlugin, bonusPlugin, milestonePlugin],
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode:'index', intersect:false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#fff',
+        borderColor: '#E5E7EB',
+        borderWidth: 1,
+        titleColor: '#111827',
+        bodyColor: '#374151',
+        padding: 12,
+        cornerRadius: 8,
+        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+        callbacks: {
+          label: ctx => '  ' + ctx.dataset.label + ':  ' + fmt(ctx.parsed.y),
+          afterBody: items => {
+            const i = items[0].dataIndex;
+            const t = ef[i]+isa[i]+lisa[i]+pen[i]+xmas[i];
+            const lines = [];
+            if (bonusMonths.has(i)) lines.push('  ✦ Quarterly bonus included');
+            lines.push('  ─────────────────────');
+            lines.push('  Total:  ' + fmt(t));
+            return lines;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color:'#F3F4F6', drawBorder:false },
+        ticks: { color:'#9CA3AF', font:{ size:11 } },
+        border: { display:false }
+      },
+      y: {
+        grid: { color:'#F3F4F6', drawBorder:false },
+        ticks: {
+          color:'#9CA3AF',
+          font:{ size:11 },
+          callback: v => v >= 1000 ? '£' + (v/1000).toFixed(0) + 'k' : '£' + v
+        },
+        border: { display:false },
+        min: 0,
+        suggestedMax: 8000
+      }
+    }
+  }
+});
+
+function toggle(btn) {
+  const idx = parseInt(btn.dataset.series);
+  const meta = chart.getDatasetMeta(idx);
+  meta.hidden = !meta.hidden;
+  btn.classList.toggle('active');
+  chart.update();
+}
+</script>
+
+</body>
+</html>
